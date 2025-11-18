@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Princess Day</title>
+  <style>
+    :root{
+      --bg: #ffe6f2;
+      --accent: #ff4da6;
+      --popup-white: #fff;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(circle at 20% 20%, #fff0f6 0%, var(--bg) 40%);
+      overflow:hidden; /* hearts go off screen */
+    }
+
+    /* Dim backdrop for popup */
+    .backdrop{
+      position:fixed;
+      inset:0;
+      background: rgba(255, 230, 242, .35);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:30;
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+
+    .popup{
+      background: var(--popup-white);
+      padding:18px 22px;
+      border-radius:18px;
+      box-shadow: 0 10px 30px rgba(255,77,150,0.15);
+      text-align:center;
+      max-width:92%;
+      width:420px;
+      transform-origin:center;
+      animation:popIn .35s ease;
+      pointer-events:auto;
+    }
+
+    .popup h1{
+      margin:0;
+      font-size:20px;
+      line-height:1.2;
+      color:var(--accent);
+      letter-spacing:0.2px;
+    }
+
+    .popup .sub{
+      margin-top:6px;
+      font-size:14px;
+      color:#666;
+    }
+
+    .close-btn{
+      margin-top:12px;
+      display:inline-block;
+      background:transparent;
+      border:2px solid var(--accent);
+      color:var(--accent);
+      padding:6px 12px;
+      border-radius:12px;
+      font-weight:600;
+      cursor:pointer;
+    }
+
+    @keyframes popIn{
+      from{ transform: scale(.85); opacity:0; }
+      to{ transform: scale(1); opacity:1; }
+    }
+
+    /* hearts */
+    .heart{
+      position:fixed;
+      pointer-events: none;
+      user-select:none;
+      z-index:10;
+      transform: translateY(0) rotate(0deg);
+      will-change: transform, opacity;
+      font-size:22px;
+      opacity:0.95;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.2);
+      filter: drop-shadow(0 6px 10px rgba(255,77,150,0.08));
+      animation-name: floatUp;
+      animation-timing-function: cubic-bezier(.2,.9,.3,.95);
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+      40% {
+        transform: translateY(-30vh) scale(1.05) rotate(10deg);
+        opacity: .95;
+      }
+      100% {
+        transform: translateY(-130vh) scale(1.5) rotate(30deg);
+        opacity: 0;
+      }
+    }
+
+    /* small screens adjust popup text size */
+    @media (max-width:420px){
+      .popup h1{ font-size:18px; }
+      .heart{ font-size:18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="backdrop" id="backdrop" aria-hidden="false">
+    <div class="popup" role="dialog" aria-labelledby="title">
+      <h1 id="title">💗 Happy Princess Day — My Princess Appu 💗</h1>
+      <div class="sub">Just for you 💕</div>
+      <button class="close-btn" id="closeBtn" type="button">Close</button>
+    </div>
+  </div>
+
+<script>
+  // show popup on load (already visible by default). Close button hides it.
+  const backdrop = document.getElementById('backdrop');
+  const closeBtn = document.getElementById('closeBtn');
+  closeBtn.addEventListener('click', () => {
+    backdrop.style.display = 'none';
+  });
+
+  // Also hide popup when user taps anywhere outside popup (mobile friendly)
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) backdrop.style.display = 'none';
+  });
+
+  // HEART GENERATOR
+  const heartEmojis = ['❤️','💖','💗','💘','💞','💕','💓'];
+  const spawnIntervalMs = 160;  // how often to create hearts (smaller = more hearts)
+  const heartsPerSpawn = 1;     // how many hearts each interval
+
+  function randomBetween(min, max){ return Math.random()*(max-min)+min; }
+
+  function createHeart(){
+    const el = document.createElement('div');
+    el.className = 'heart';
+    el.innerText = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+
+    // starting position: anywhere across viewport width (allow a bit outside)
+    const left = randomBetween(-8, 108); // percent
+    el.style.left = left + 'vw';
+
+    // starting bottom (start from below viewport so they appear from bottom/around)
+    // We'll set the initial translateY by placing element near bottom:
+    const startBottom = randomBetween(-6, 12); // vh (so some start slightly above bottom)
+    el.style.bottom = startBottom + 'vh';
+
+    // random size
+    const size = Math.round(randomBetween(16, 40)); // px
+    el.style.fontSize = size + 'px';
+
+    // random horizontal swaying by adding small animation-delay and custom transform
+    const duration = randomBetween(3.2, 6.0); // seconds
+    el.style.animationDuration = duration + 's';
+
+    // slight horizontal drift using CSS transform will be achieved in keyframes' rotate and translate
+    el.style.opacity = 1;
+
+    document.body.appendChild(el);
+
+    // remove when animation ends (safest)
+    el.addEventListener('animationend', () => {
+      el.remove();
+    });
+
+    // also remove after a max time in case animationend doesn't fire
+    setTimeout(() => { if (el.parentNode) el.remove(); }, (duration+0.5)*1000);
+  }
+
+  // spawn hearts continuously
+  const spawner = setInterval(() => {
+    for (let i=0;i<heartsPerSpawn;i++) createHeart();
+  }, spawnIntervalMs);
+
+  // Optionally stop spawning after some time to reduce workload (e.g., after 18s)
+  setTimeout(() => clearInterval(spawner), 30000);
+
+  // Accessibility: allow ENTER key to close popup
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === 'Escape') backdrop.style.display = 'none';
+  });
+</script>
+
+</body>
+</html>
